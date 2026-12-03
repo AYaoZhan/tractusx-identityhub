@@ -10,8 +10,42 @@ For changes in other Tractus-X components, see the [Eclipse Tractus-X Changelog]
 ## [Unreleased]
 
 ### Added
+- OpenAPI specifications generated at build time from the EDC API controllers, plus a Swagger UI page served by all four runtimes on the default web context at `/api/swagger`. One specification is generated per web context, each carrying the `servers` entry for the port and base path that context is actually served on, and the page offers them in a selector. A single merged document could not do this: OpenAPI attaches `servers` to the document, so Swagger UI sent every request to the page's own origin and every operation outside that one context returned 404. Reference copies are committed under `docs/api/identityhub/` and `docs/api/issuerservice/`, and CI fails when they drift from the generated output. The page can be switched off with `edc.tractusx.swagger.ui.enabled=false` and named per runtime with `edc.tractusx.swagger.ui.title`. See [openapi/README.md](openapi/README.md) ([#328](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/328))
+- Self-contained E2E Postman collection `docs/api/postman/Tractus-X_IdentityHub_Local_E2E.json` covering the full DCP flow (issuance → presentation → revocation) against the Docker Compose stack; runs unattended via newman ([#321](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/321), [#197](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/197))
+- `waitForDependencies` initContainer in the persistence charts: blocks runtime startup until the bundled PostgreSQL/Vault accept connections, eliminating the first-install CrashLoopBackOff. Bounded via `waitForDependencies.retries` (default 60, ≈5 min, each probe with a 3s connect timeout) so a genuinely unreachable dependency fails loudly instead of hanging in `Init` ([#237](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/237))
+- Ingress `pathType` configurable per endpoint in all four charts
+- CI workflow running the E2E Postman collection (newman) against the compose stack on every PR, for both compose profiles: the full flow on `sql` (PostgreSQL + Vault) and the health/participant-setup/cleanup folders on `memory`
+- Identity Keeper, an AI agent for developing the IdentityHub and IssuerService with Claude Code and GitHub Copilot (`.claude/agents/identity-keeper.md`, `.github/agents/identity-keeper.agent.md`, `.github/copilot-instructions.md`), with eleven skills and tested helper scripts under `.claude/skills/` (upstream sources at the pinned EDC version, upstream bump impact, setting tracing, breaking-change scan, Flyway migrations, extension scaffolding, the compose E2E flow, API inventory, DID/token diagnostics, Eclipse Dash, migration guide and ADR drafting). See [docs/developers/identity-keeper](docs/developers/identity-keeper/README.md)
+
+### Changed
+- **BREAKING:** Upgrade Eclipse EDC / IdentityHub to 0.18.0, adopt management API scopes and `v1beta` endpoints, and migrate stored participant roles without rewriting credentials. Update the UI, API collections and credential profile examples. See the [migration guide](docs/admin/migration-guide.md) ([#339](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/339)).
+- **BREAKING (charts):** removed the `version` and `accounts` endpoints from all chart values, templates and default ingress lists — EDC 0.17.0 never serves them; version info is at `GET <default>/api/v1/version`. See the [migration guide](docs/admin/migration-guide.md) ([#322](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/322))
+- `statuslist.callback.address` chart default is now a full URL; it must be reachable by verifiers/holders
+- Docker Compose SQL profile uses distinct super-user IDs per runtime (`ih-super-user`/`is-super-user`) to avoid overwriting each other's secrets in the shared dev Vault ([#321](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/321))
+
+### Security
+- Enforce participant state/deletion and credential manifest/request ownership through built-in Tractus-X management API extensions for the EDC 0.18.0 upgrade ([#339](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/339)).
+
+### Fixed
+- UI participant status labels use EDC's `100`/`200`/`300` state codes and show unknown values as Unknown instead of Active.
+- The configurable initial participant (`InitialParticipantExtension`) and the super-user API key override stored their X-Api-Key and STS client secret with the unscoped `Vault.storeSecret`, i.e. in the partition of the participant context in scope at boot, which is none. On a partitioned vault such as EDC's `InMemoryVault` (the `-memory` runtimes) every later lookup is scoped to the participant and missed, so the Identity API answered 500 (`NullPointerException` in `ParticipantServicePrincipalResolver`) and the STS rejected the participant's client secret. Both secrets are now stored in the participant's own partition; HashiCorp Vault deployments are unaffected
+- Chart ingress deployment failed nginx admission for `/.well-known/api` with `pathType: Prefix` ([#232](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/232))
+- Runtime pods crash-looped racing the bundled PostgreSQL on first chart install ([#237](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/237))
+- Docker Compose DCP flow: did:web resolution over HTTP, reachable status-list callback, short DID-resolver cache, `PKCS12` keystore-type typo, super-user API key no longer buried in JDBC debug logs ([#321](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/321))
+- Postman reference collection (`Eclipse Tractus-X Identity Hub.json`): `x-api-key`/`SI_TOKEN` auth, compose-stack default URLs, `participantId` → `participantContextId`, and the plain-vs-base64url path-encoding rules for EDC 0.17.0
+- Bruno reference collection (`bruno/Eclipse Tractus-X Identity Hub/`): brought to 0.17.0 parity with the Postman collection and verified request-by-request against a running stack. Fixed defects that made shipped examples fail or misbehave — the *Activate ParticipantContext* request silently **deactivated** participants (missing `isActive=true`), key pair examples created keys that could never sign a token (bare key IDs, unsupported `Ed25519VerificationKey2020` type), body-less POSTs returned 415, stale presentation context/scope alias, and variable defaults pointed at ports matching no deployment
+- `participantId` → `participantContextId` in the DCP walkthrough and Bruno e2e example bodies for EDC 0.17.0
+- DCP API walkthrough correctness: `POST` (not `PUT`) on the participant `/state` activate endpoint, health checks at `/api/check/readiness` (the `/.well-known/api` version context was removed), and the endpoint port tables corrected to match the charts (removed the phantom `version` endpoint, fixed the IdentityHub ports) The guide is now deployment-agnostic with a Compose-vs-Helm base-URL mapping table (per-API, since each context is on a different host port), verified against the upstream eclipse-edc/IdentityHub 0.17.0 controllers.
+- Eclipse Dash dependency check: restored the mangled extraction regex and refreshed `DEPENDENCIES` metadata (failing on every push since 2026-06-24)
+
+### Removed
+- `docs/api/postman/DCP_IngressPostgresqlTestFlow.json` — incompatible with EDC 0.17.0 (base64url participant IDs in URL paths) and hardwired to a Catena-X integration environment; superseded by the E2E collection
+
+## [0.3.2] - 2026-06-16
+
+### Added
 - Add custom attestation claims table with SQL migration, extension, and configuration for flexible credential issuance by @AYaoZhan in [#299](https://github.com/eclipse-tractusx/tractusx-identityhub/pull/299)
-- Add Docker Compose setup for local development under `deployment/docker/` ([BE-202](https://jira.example.org/browse/BE-202))
+- Add Docker Compose setup for local development under `deployment/docker/` ([#287](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/287))
 - Add Flyway V0_0_2 migration scripts for EDC 0.15.1 DB schema changes ([#198](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/198)):
   - `credential_resource`: new `usage` column
   - `keypair_resource`: new `usage` column
@@ -27,6 +61,14 @@ For changes in other Tractus-X components, see the [Eclipse Tractus-X Changelog]
 
 ### Changed
 
+- **BREAKING:** Upgrade EDC and IdentityHub from 0.16.0 to 0.17.0 ([#308](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/308)):
+  - `org.eclipse.edc:monitor-jdk-logger` artifact deleted upstream; runtimes now rely solely on the bundled `colored-jdk-monitor` extension
+  - `edc-build` plugin bumped from 1.1.6 to 1.4.0 — removed direct `groupId` assignment from POM extension (now read-only)
+  - `@Setting` annotation attribute renamed from `value` to `description` (and `type` removed) across extensions
+  - `ScopeToCriterionTransformer.transform()` → `transformScope()` with return type `Result<List<Criterion>>`
+  - **BREAKING:** `participantContextId` is no longer base64url-encoded in API URL paths ([IH #937](https://github.com/eclipse-edc/IdentityHub/pull/937)); the IdentityAPI, IssuerAdminAPI, and credentials/presentation API now use the plain ID. `InitialParticipantExtension` updated to publish the plain `participantContextId` in the DID-document `CredentialService` endpoint (re-activate existing participants to re-publish). The API-key prefix stays base64url-encoded.
+  - DCP scope alias: `TxScopeToCriterionTransformer` now accepts both `org.eclipse.tractusx.vc.type` and the new upstream `org.eclipse.dspace.dcp.vc.type` by default (override via `tx.identityhub.scope.aliases`)
+  - Flyway migration `V0_0_2__Add_Additional_Context_Column.sql` adds the `additional_context` column to `credential_definitions` ([IH #941](https://github.com/eclipse-edc/IdentityHub/pull/941), configurable JSON-LD `@context` on issuance); applied automatically on startup. All other IdentityHub / IssuerService schemas are unchanged.
 - **BREAKING:** Upgrade EDC and IdentityHub from 0.15.1 to 0.16.0 ([#280](https://github.com/eclipse-tractusx/tractusx-identityhub/issues/280)):
   - `org.eclipse.edc.identityhub.spi.participantcontext.model.ParticipantContext` replaced by `IdentityHubParticipantContext`
   - `org.eclipse.edc.identityhub.spi.participantcontext.ParticipantContextService` replaced by `IdentityHubParticipantContextService`
@@ -111,11 +153,3 @@ For changes in other Tractus-X components, see the [Eclipse Tractus-X Changelog]
 ### Fixed
 
 - Gitflow trigger dockerfile publish by @AYaoZhan in [#91](https://github.com/eclipse-tractusx/tractusx-identityhub/pull/91)
-
-# NOTICE
-
-This work is licensed under the CC-BY-4.0.
-
-- SPDX-License-Identifier: CC-BY-4.0
-- SPDX-FileCopyrightText: 2025 Contributors to the Eclipse Foundation
-- Source URL: https://github.com/eclipse-tractusx/tractusx-identityhub

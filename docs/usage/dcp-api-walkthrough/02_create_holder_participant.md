@@ -9,7 +9,7 @@ Create a participant context on the **IdentityHub** that will act as the credent
 ## Request
 
 ```bash
-curl -X POST "${IDH_URL}/api/identity/v1alpha/participants" \
+curl -X POST "${IDH_IDENTITY}/v1beta/participants" \
   -H "Content-Type: application/json" \
   -H "x-api-key: ${IDH_ADMIN_KEY}" \
   -d '{
@@ -24,20 +24,20 @@ curl -X POST "${IDH_URL}/api/identity/v1alpha/participants" \
       "type": "JsonWebKey2020",
       "privateKeyAlias": "did:web:identity-hub.example.com-privatekey-alias"
     },
-    "participantId": "idh-participant",
-    "roles": ["ROLE_ADMIN", "admin"],
+    "participantContextId": "idh-participant",
+    "scopes": ["identity-api:write"],
     "serviceEndpoints": [
       {
         "id": "https://identity-hub.example.com#credential-service",
         "type": "CredentialService",
-        "serviceEndpoint": "https://identity-hub.example.com/api/credentials/v1/participants/aWRoLXBhcnRpY2lwYW50"
+        "serviceEndpoint": "https://identity-hub.example.com/api/credentials/v1/participants/idh-participant"
       }
     ]
   }'
 ```
 
 > **Note**: The Holder's `serviceEndpoint` type is `CredentialService` (not `IssuerService`).
-> Encoded ID: `echo -n "idh-participant" | base64` → `aWRoLXBhcnRpY2lwYW50`
+> As of 0.17.0 ([IH #937](https://github.com/eclipse-edc/IdentityHub/pull/937)) the `participantContextId` in URL paths is plain text (not base64url-encoded), so the endpoint ends in `idh-participant`.
 
 ## Response
 
@@ -46,7 +46,8 @@ curl -X POST "${IDH_URL}/api/identity/v1alpha/participants" \
 ```json
 {
   "apiKey": "aWRoLXBhcnRpY2lwYW50.<generated-token>",
-  "clientId": "idh-participant"
+  "clientId": "idh-participant",
+  "clientSecret": "<generated-client-secret>"
 }
 ```
 
@@ -54,7 +55,7 @@ curl -X POST "${IDH_URL}/api/identity/v1alpha/participants" \
 
 ```bash
 export IDH_API_KEY="<returned apiKey>"
-export IDH_CONTEXT="aWRoLXBhcnRpY2lwYW50"
+export IDH_CONTEXT="idh-participant"
 ```
 
 ## Issuer vs. Holder Differences
@@ -78,4 +79,5 @@ This work is licensed under the [CC-BY-4.0](https://creativecommons.org/licenses
 - SPDX-FileCopyrightText: 2026 Contributors to the Eclipse Foundation
 - SPDX-FileCopyrightText: 2026 Catena-X Automotive Network e.V.
 - SPDX-FileCopyrightText: 2026 LKS Next
-- Source URL: <https://github.com/eclipse-tractusx/tractus-x-identityhub>
+- SPDX-FileCopyrightText: 2026 Technovative Solutions
+- Source URL: <https://github.com/eclipse-tractusx/tractusx-identityhub/blob/main/docs/usage/dcp-api-walkthrough/02_create_holder_participant.md>

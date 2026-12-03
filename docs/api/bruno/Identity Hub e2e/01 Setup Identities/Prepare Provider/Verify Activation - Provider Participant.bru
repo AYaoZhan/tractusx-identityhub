@@ -5,7 +5,7 @@ meta {
 }
 
 get {
-  url: {{PROVIDER_IDHUB_ID_API}}/v1alpha/participants/{{B64_PROV_ID}}
+  url: {{PROVIDER_IDHUB_ID_API}}/v1beta/participants/{{PROV_ID}}
   body: json
   auth: inherit
 }
@@ -14,18 +14,13 @@ headers {
   x-api-key: {{PROVIDER_IH_APIKEY}}
 }
 
-script:pre-request {
-  const btoa = require("btoa");
-  const prov_id = bru.getEnvVar("PROV_ID");
-  bru.setEnvVar("B64_PROV_ID", btoa(prov_id));
-}
 
 script:post-response {
-  const apiKey = res.getBody().apiKey.trim();
+  const apiKey = ((res.getBody()||{}).apiKey||"").trim();
   if (apiKey) {
     bru.setEnvVar("PROVIDER_IH_APIKEY", apiKey);
   }
-  const stsSecret = res.getBody().clientSecret.trim();
+  const stsSecret = ((res.getBody()||{}).clientSecret||"").trim();
   if (stsSecret) {
     bru.setEnvVar("PROVIDER_STS_SECRET", stsSecret)
   }

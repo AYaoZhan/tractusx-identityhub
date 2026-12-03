@@ -9,13 +9,13 @@ A credential definition configures what type of credential can be issued and how
 ## Request
 
 ```bash
-curl -X POST "${ISSUER_URL}/api/admin/v1alpha/participants/${ISSUER_CONTEXT}/credentialdefinitions" \
+curl -X POST "${ISSUER_ADMIN}/v1beta/participants/${ISSUER_CONTEXT}/credentialdefinitions" \
   -H "Content-Type: application/json" \
   -H "x-api-key: ${ISSUER_API_KEY}" \
   -d '{
         "attestations": ["attestation-id"],
         "credentialType": "MembershipCredential",
-        "format": "VC1_0_JWT",
+        "format": "vc11-sl2021/jwt",
         "id": "tx-membershipCredential",
         "jsonSchema": "{}",
         "jsonSchemaUrl": "https://raw.githubusercontent.com/eclipse-tractusx/tractusx-profiles/main/cx/credentials/membership.credential.schema.json",
@@ -53,8 +53,6 @@ Mappings transform data from the attestation source (database columns) into cred
 │  holder_id ──────────┼────────►│  credentialSubject            │
 │  "BPNL00000003AYRE"  │  maps   │    .holderIdentifier          │
 │                      │  to     │    = "BPNL00000003AYRE"       │
-│  member_of ──────────┼────────►│  credentialSubject.memberOf   │
-│  "Catena-X"         │         │    = "BPNL00000003CSGV"      │
 └──────────────────────┘         └───────────────────────────────┘
 ```
 
@@ -78,8 +76,10 @@ The `validity` field sets the credential expiration in **seconds** from the issu
 
 | Format | Description |
 |--------|-------------|
-| `VC1_0_JWT` | W3C Verifiable Credentials v1.0, JWT compact serialization |
-| `VC1_0_JSON_LD` | W3C Verifiable Credentials v1.0, JSON-LD format |
+| `vc11-sl2021/jwt` | W3C Verifiable Credentials 1.1, JWT serialization with StatusList2021 |
+| `vc20-bssl/jwt` | W3C Verifiable Credentials 2.0, JWT serialization with BitstringStatusList |
+
+Use these DCP profile strings for new credential definitions. Upstream also accepts legacy `CredentialFormat` enum values for compatibility; see the [migration guide](../../admin/migration-guide.md#api-versions-identifiers-and-credential-profiles).
 
 ## Request Fields
 
@@ -96,13 +96,9 @@ The `validity` field sets the credential expiration in **seconds** from the issu
 
 ## Credential Context (`@context`)
 
-The `@context` of issued credentials is **not configurable** via the credential definition API. It is hardcoded in [`JwtCredentialGenerator.java`](https://github.com/eclipse-edc/IdentityHub/blob/main/core/issuerservice/issuerservice-issuance/src/main/java/org/eclipse/edc/issuerservice/issuance/generator/JwtCredentialGenerator.java):
+EDC/IdentityHub 0.17.0 ([IH #941](https://github.com/eclipse-edc/IdentityHub/pull/941)) added an `additionalContext` field to the `CredentialDefinition` model so the JSON-LD `@context` of issued credentials can carry entries beyond the base W3C credentials context. This is persisted in the `credential_definitions.additional_context` column added by Flyway migration `V0_0_2__Add_Additional_Context_Column.sql`.
 
-```java
-Map.of(JsonLdKeywords.CONTEXT, List.of(VcConstants.W3C_CREDENTIALS_URL), ...)
-```
-
-Issued `VC1_0_JWT` credentials will always contain:
+> **Note**: As of 0.17.0 the IssuerAdmin credential-definition API request body does **not** expose `additionalContext` — the `CredentialDefinitionDto` accepts only `id`, `credentialType`, `format`, `jsonSchema`, `jsonSchemaUrl`, `validity`, `attestations`, `rules`, and `mappings`. Credential definitions created through this API therefore store an empty `additional_context` (`[]`), and issued `VC1_0_JWT` credentials carry only the base context:
 
 ```json
 {
@@ -112,7 +108,7 @@ Issued `VC1_0_JWT` credentials will always contain:
 }
 ```
 
-To add custom `@context` entries (e.g., a Catena-X context URL), you would need to extend or replace the `CredentialGenerator` implementation — it is an `@ExtensionPoint` in the EDC framework.
+Populating `additionalContext` (e.g. with a Catena-X context URL) is not yet possible through the documented Admin API and requires a future API addition or a custom extension that writes the `CredentialDefinition.additionalContext` field directly.
 
 ---
 
@@ -123,7 +119,7 @@ To add custom `@context` entries (e.g., a Catena-X context URL), you would need 
 If you need to recreate a credential definition (e.g., to fix a misconfiguration), delete it first:
 
 ```bash
-curl -X DELETE "${ISSUER_URL}/api/admin/v1alpha/participants/${ISSUER_CONTEXT}/credentialdefinitions/tx-membershipCredential" \
+curl -X DELETE "${ISSUER_ADMIN}/v1beta/participants/${ISSUER_CONTEXT}/credentialdefinitions/tx-membershipCredential" \
   -H "x-api-key: ${ISSUER_API_KEY}"
 ```
 
@@ -142,7 +138,7 @@ After deleting, you can re-run the `POST /credentialdefinitions` request to recr
 Verify a credential definition was created correctly:
 
 ```bash
-curl -s "${ISSUER_URL}/api/admin/v1alpha/participants/${ISSUER_CONTEXT}/credentialdefinitions/tx-membershipCredential" \
+curl -s "${ISSUER_ADMIN}/v1beta/participants/${ISSUER_CONTEXT}/credentialdefinitions/tx-membershipCredential" \
   -H "x-api-key: ${ISSUER_API_KEY}" | jq .
 ```
 
@@ -158,4 +154,4 @@ This work is licensed under the [CC-BY-4.0](https://creativecommons.org/licenses
 - SPDX-FileCopyrightText: 2026 Contributors to the Eclipse Foundation
 - SPDX-FileCopyrightText: 2026 Catena-X Automotive Network e.V.
 - SPDX-FileCopyrightText: 2026 LKS Next
-- Source URL: <https://github.com/eclipse-tractusx/tractus-x-identityhub>
+- Source URL: <https://github.com/eclipse-tractusx/tractusx-identityhub/blob/main/docs/usage/dcp-api-walkthrough/06_create_credential_definition.md>

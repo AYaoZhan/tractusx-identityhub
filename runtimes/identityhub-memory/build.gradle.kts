@@ -32,16 +32,26 @@ dependencies {
     // used for the runtime
     runtimeOnly(libs.bom.ih)
     runtimeOnly(project(":extensions:seed:super-user"))
+    runtimeOnly(project(":extensions:identityhub:participant-api-ownership"))
+    runtimeOnly(project(":extensions:identityhub:credential-api-ownership"))
     runtimeOnly(project(":extensions:monitor:colored-jdk-monitor"))
+    runtimeOnly(project(":extensions:api:swagger-ui"))
     runtimeOnly(project(":extensions:identityhub:initial-participant"))
 
     // used for custom extensions
     implementation(libs.edc.core.connector)
     implementation(libs.edc.ih.spi)
-    implementation(libs.edc.jdk.monitor)
     testImplementation(libs.edc.lib.crypto)
     testImplementation(libs.edc.lib.keys)
     testImplementation(libs.edc.junit)
+}
+
+// Bundle the build-time-generated OpenAPI spec so the Swagger UI can serve it.
+tasks.named<ProcessResources>("processResources") {
+    // One spec per web context, plus the index the Swagger UI page reads to build its selector.
+    from(project(":openapi:identityhub-spec").tasks.named("assembleSpecBundle")) {
+        into("openapi")
+    }
 }
 
 tasks.shadowJar {

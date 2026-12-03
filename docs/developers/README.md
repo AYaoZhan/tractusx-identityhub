@@ -47,6 +47,14 @@ The IssuerService handles the complete credential issuance workflow, from reques
 - **Credential Revocation**: Implementing BitstringStatusList for credential status management
 - **Holder Registry**: Managing entities authorized to receive credentials
 
+## AI Agent
+
+### [Identity Keeper](./identity-keeper/README.md)
+
+An AI agent for Claude Code and GitHub Copilot that knows this repository, the upstream EDC IdentityHub version it pins,
+and the DCP / DID / VC specifications. See [how to use it](./identity-keeper/README.md) and
+[how its skills work](./identity-keeper/skills.md).
+
 ## Setup Guides
 
 ### [Linux](./setup/Linux.md)
@@ -62,6 +70,6 @@ Comprehensive setup and configuration guide for Linux-based development environm
 This work is licensed under the [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode).
 
 * SPDX-License-Identifier: CC-BY-4.0
-* SPDX-FileCopyrightText: 2026 LKS Next
 * SPDX-FileCopyrightText: 2026 Contributors to the Eclipse Foundation
-* Source URL: <https://github.com/eclipse-tractusx/tractus-x-identityhub>
+* SPDX-FileCopyrightText: 2026 LKS Next
+* Source URL: <https://github.com/eclipse-tractusx/tractusx-identityhub/blob/main/docs/developers/README.md>

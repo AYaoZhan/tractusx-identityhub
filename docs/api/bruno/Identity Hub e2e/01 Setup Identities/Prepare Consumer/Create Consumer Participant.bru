@@ -5,7 +5,7 @@ meta {
 }
 
 post {
-  url: {{CONSUMER_IDHUB_ID_API}}/v1alpha/participants
+  url: {{CONSUMER_IDHUB_ID_API}}/v1beta/participants
   body: json
   auth: inherit
 }
@@ -16,17 +16,16 @@ headers {
 
 body:json {
   {
-    "roles": ["ROLE_ADMIN", "admin"],
+    "scopes": ["identity-api:write"],
     "serviceEndpoints": [
       {
         "id": "ConsumerCredentialService-ID",
         "type": "CredentialService",
-        "serviceEndpoint": "{{CONSUMER_IDHUB_CREDS_API}}/v1/participants/{{B64_CONS_ID}}"
+        "serviceEndpoint": "{{CONSUMER_IDHUB_CREDS_API}}/v1/participants/{{CONS_ID}}"
       }
     ],
     "active": true,
     "participantContextId": "{{CONS_ID}}",
-    "participantId": "{{CONS_ID}}",
     "did": "{{CONS_ID}}",
     "key": {
       "keyId": "{{CONS_ID}}#key-1",
@@ -39,18 +38,13 @@ body:json {
   }
 }
 
-script:pre-request {
-  const btoa = require("btoa");
-  const cons_id = bru.getEnvVar("CONS_ID");
-  bru.setEnvVar("B64_CONS_ID", btoa(cons_id));
-}
 
 script:post-response {
-  const apiKey = res.getBody().apiKey.trim();
+  const apiKey = ((res.getBody()||{}).apiKey||"").trim();
   if (apiKey) {
     bru.setEnvVar("CONSUMER_IH_APIKEY", apiKey);
   }
-  const stsSecret = res.getBody().clientSecret.trim();
+  const stsSecret = ((res.getBody()||{}).clientSecret||"").trim();
   if (stsSecret) {
     bru.setEnvVar("CONSUMER_STS_SECRET", stsSecret)
   }

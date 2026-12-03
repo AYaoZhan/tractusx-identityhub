@@ -30,12 +30,20 @@ dependencies {
     // used for the runtime
     runtimeOnly(libs.bom.issuer)
     runtimeOnly(project(":extensions:seed:super-user"))
+    runtimeOnly(project(":extensions:identityhub:participant-api-ownership"))
     runtimeOnly(project(":extensions:monitor:colored-jdk-monitor"))
+    runtimeOnly(project(":extensions:api:swagger-ui"))
 
     // used for custom extensions
     implementation(libs.edc.ih.spi)
-    implementation(libs.edc.jdk.monitor)
-    implementation(libs.edc.api.authentication)
+}
+
+// Bundle the build-time-generated OpenAPI spec so the Swagger UI can serve it.
+tasks.named<ProcessResources>("processResources") {
+    // One spec per web context, plus the index the Swagger UI page reads to build its selector.
+    from(project(":openapi:issuerservice-spec").tasks.named("assembleSpecBundle")) {
+        into("openapi")
+    }
 }
 
 tasks.shadowJar {

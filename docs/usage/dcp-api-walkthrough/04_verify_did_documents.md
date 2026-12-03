@@ -6,6 +6,18 @@
 
 After creating and activating participant contexts, verify that the DID documents are published and resolvable. This is essential — the DCP flow relies on both parties being able to resolve each other's DIDs.
 
+> **Which method applies to your deployment?** The `curl .../.well-known/did.json` commands
+> below assume **domain-root DIDs** served over a public hostname (the Helm/ingress model, e.g.
+> `did:web:issuer-service.example.com`). On **Docker Compose** the DIDs are container-internal
+> (`did:web:issuerservice%3A10100:issuer`) and are not resolvable from the host — instead check
+> the published state via the Identity API:
+>
+> ```bash
+> curl -X POST "${ISSUER_IDENTITY}/v1beta/participants/${ISSUER_CONTEXT}/dids/state" \
+>   -H "Content-Type: application/json" -H "x-api-key: ${ISSUER_API_KEY}" \
+>   -d '{"did": "did:web:issuerservice%3A10100:issuer"}'    # expect: PUBLISHED
+> ```
+
 ## Issuer DID Document
 
 ```bash
@@ -38,7 +50,7 @@ curl -s "https://issuer-service.example.com/.well-known/did.json" | jq .
     {
       "id": "https://issuer-service.example.com#credential-service",
       "type": "IssuerService",
-      "serviceEndpoint": "https://issuer-service.example.com/api/issuance/v1alpha/participants/aXNzdWVyLXBhcnRpY2lwYW50"
+      "serviceEndpoint": "https://issuer-service.example.com/api/issuance/v1beta/participants/issuer-participant"
     }
   ]
 }
@@ -76,7 +88,7 @@ curl -s "https://identity-hub.example.com/.well-known/did.json" | jq .
     {
       "id": "https://identity-hub.example.com#credential-service",
       "type": "CredentialService",
-      "serviceEndpoint": "https://identity-hub.example.com/api/credentials/v1/participants/aWRoLXBhcnRpY2lwYW50"
+      "serviceEndpoint": "https://identity-hub.example.com/api/credentials/v1/participants/idh-participant"
     }
   ]
 }
@@ -116,4 +128,4 @@ This work is licensed under the [CC-BY-4.0](https://creativecommons.org/licenses
 - SPDX-FileCopyrightText: 2026 Contributors to the Eclipse Foundation
 - SPDX-FileCopyrightText: 2026 Catena-X Automotive Network e.V.
 - SPDX-FileCopyrightText: 2026 LKS Next
-- Source URL: <https://github.com/eclipse-tractusx/tractus-x-identityhub>
+- Source URL: <https://github.com/eclipse-tractusx/tractusx-identityhub/blob/main/docs/usage/dcp-api-walkthrough/04_verify_did_documents.md>

@@ -4,7 +4,7 @@
   <h1> Identity Hub Architecture </h1>
 </div>
 
-The following table links you to the respective documentation based on the 0.16.0 release of the [EDC](https://github.com/eclipse-edc/IdentityHub).
+The following table links you to the respective documentation based on the 0.17.0 release of the [EDC](https://github.com/eclipse-edc/IdentityHub).
 
 # Metadata
 
@@ -37,4 +37,4 @@ This work is licensed under the [CC-BY-4.0](https://creativecommons.org/licenses
 
 - SPDX-License-Identifier: CC-BY-4.0
 - SPDX-FileCopyrightText: 2026 Contributors to the Eclipse Foundation
-- Source URL: <https://github.com/eclipse-tractusx/tractus-x-identityhub>
+- Source URL: <https://github.com/eclipse-tractusx/tractusx-identityhub/blob/main/docs/architecture/README.md>

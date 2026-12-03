@@ -15,7 +15,7 @@ This step:
 ## Request
 
 ```bash
-curl -X POST "${ISSUER_URL}/api/identity/v1alpha/participants" \
+curl -X POST "${ISSUER_IDENTITY}/v1beta/participants" \
   -H "Content-Type: application/json" \
   -H "x-api-key: ${ISSUER_ADMIN_KEY}" \
   -d '{
@@ -30,21 +30,20 @@ curl -X POST "${ISSUER_URL}/api/identity/v1alpha/participants" \
       "type": "JsonWebKey2020",
       "privateKeyAlias": "did:web:issuer-service.example.com-privatekey-alias"
     },
-    "participantId": "issuer-participant",
-    "roles": ["ROLE_ADMIN", "admin"],
+    "participantContextId": "issuer-participant",
+    "scopes": ["identity-api:write", "issuer-admin-api:write"],
     "serviceEndpoints": [
       {
         "id": "https://issuer-service.example.com#credential-service",
         "type": "IssuerService",
-        "serviceEndpoint": "https://issuer-service.example.com/api/issuance/v1alpha/participants/aXNzdWVyLXBhcnRpY2lwYW50"
+        "serviceEndpoint": "https://issuer-service.example.com/api/issuance/v1beta/participants/issuer-participant"
       }
     ],
     "apiKeyAlias": "issuer-api-key-alias"
   }'
 ```
 
-> **Important**: The `serviceEndpoint` URL contains the base64url-encoded participant ID.
-> For `issuer-participant`: `echo -n "issuer-participant" | base64` → `aXNzdWVyLXBhcnRpY2lwYW50`
+> **Important**: As of EDC/IdentityHub 0.17.0 ([IH #937](https://github.com/eclipse-edc/IdentityHub/pull/937)), the `participantContextId` in API URL paths is used **as-is** (plain text) — it is no longer base64url-encoded. The `serviceEndpoint` above therefore ends in the plain `issuer-participant`.
 
 ## Response
 
@@ -53,15 +52,18 @@ curl -X POST "${ISSUER_URL}/api/identity/v1alpha/participants" \
 ```json
 {
   "apiKey": "aXNzdWVyLXBhcnRpY2lwYW50.<generated-token>",
-  "clientId": "issuer-participant"
+  "clientId": "issuer-participant",
+  "clientSecret": "<generated-client-secret>"
 }
 ```
+
+> **Note**: The prefix of the `apiKey` (before the first `.`) is still the Base64-encoded participant ID — that encoding is part of the API-key auth scheme and is unchanged in 0.17.0. It is unrelated to URL path parameters, which now use the plain participant ID.
 
 ## Save the API Key
 
 ```bash
 export ISSUER_API_KEY="<returned apiKey>"
-export ISSUER_CONTEXT="aXNzdWVyLXBhcnRpY2lwYW50"
+export ISSUER_CONTEXT="issuer-participant"
 ```
 
 ## Request Fields
@@ -74,8 +76,8 @@ export ISSUER_CONTEXT="aXNzdWVyLXBhcnRpY2lwYW50"
 | `key.keyId` | The key ID that will appear in the DID document |
 | `key.type` | Verification method type (`JsonWebKey2020`) |
 | `key.privateKeyAlias` | Alias under which the private key is stored in Vault |
-| `participantId` | Unique ID for this participant context |
-| `roles` | Roles assigned to this participant |
+| `participantContextId` | Unique ID for this participant context (renamed from `participantId` in EDC 0.17.0) |
+| `scopes` | Management API scopes assigned to this participant |
 | `serviceEndpoints` | Service endpoints published in the DID document |
 | `apiKeyAlias` | Vault alias for storing the generated API key |
 
@@ -91,4 +93,5 @@ This work is licensed under the [CC-BY-4.0](https://creativecommons.org/licenses
 - SPDX-FileCopyrightText: 2026 Contributors to the Eclipse Foundation
 - SPDX-FileCopyrightText: 2026 Catena-X Automotive Network e.V.
 - SPDX-FileCopyrightText: 2026 LKS Next
-- Source URL: <https://github.com/eclipse-tractusx/tractus-x-identityhub>
+- SPDX-FileCopyrightText: 2026 Technovative Solutions
+- Source URL: <https://github.com/eclipse-tractusx/tractusx-identityhub/blob/main/docs/usage/dcp-api-walkthrough/01_create_issuer_participant.md>
